@@ -1,27 +1,5 @@
 # PolicyLens
 
-PolicyLens is an offline authorization-policy linter for identifying broad permissions before deployment.
+Checks authorization policies for permissions that are too broad.
 
-## Checks
-
-- Wildcard actions and resources
-- Public or broad principals
-- Allow statements without conditions
-- Missing effects and actions
-- JSON policy structure
-
-## Usage
-
-```bash
-python3 policy_lens.py policy.json
-python3 policy_lens.py policy.json --json
-```
-
-PolicyLens is read-only and does not execute policy code or call cloud APIs.
-
-## Development
-
-```bash
-python3 -m unittest test_policy_lens.py
-python3 -m py_compile policy_lens.py
-```
+**Why I built it:** Wildcard permissions are easy to add and easy to forget.
