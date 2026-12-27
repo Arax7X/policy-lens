@@ -81,6 +81,12 @@ class Assume(unittest.TestCase):
         report = policy_lens.audit_policy({"Statement": [{"Effect": "Allow", "Action": "sts:AssumeRole", "Resource": "*"}]}, "p.json")
         self.assertIn("Can assume every role", [f["evidence"] for f in report["findings"]])
 
+class FailOn(unittest.TestCase):
+    def test_option_is_checked(self):
+        import contextlib, io
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            policy_lens.main(["--fail-on", "sometimes", "x"])
+
 
 if __name__ == "__main__":
     unittest.main()
