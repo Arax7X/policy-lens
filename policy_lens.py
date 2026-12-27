@@ -157,7 +157,7 @@ def main() -> int:
     try:
         for name in args.files:
             path = Path(name)
-            document = json.loads(path.read_text(encoding="utf-8"))
+            document = json.loads(path.read_text(encoding="utf-8-sig"))
             if not isinstance(document, dict):
                 raise ValueError(f"{path}: policy must be a JSON object")
             reports.append(audit_policy(document, str(path)))
