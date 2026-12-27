@@ -35,6 +35,28 @@ class PolicyLensTests(unittest.TestCase):
         }, "test.json")
         self.assertTrue(report["findings"])
 
+class Regressions(unittest.TestCase):
+    def evidence(self, document):
+        return " | ".join(f["evidence"] for f in policy_lens.audit_policy(document, "x")["findings"])
+
+    def one(self, **statement):
+        return self.evidence({"Statement": [statement]})
+
+    def test_public_principal_written_as_object(self):
+        text = self.one(Effect="Allow", Principal={"AWS": ["*"]}, Action="s3:GetObject",
+                        Resource="arn:aws:s3:::b/x")
+        self.assertIn("Broad principal", text)
+
+    def test_wildcard_deny_is_not_a_risk(self):
+        self.assertEqual(self.one(Effect="Deny", Action="*", Resource="*"), "")
+
+    def test_allow_with_not_action(self):
+        self.assertIn("NotAction", self.one(Effect="Allow", NotAction="iam:*", Resource="x"))
+
+    def test_policy_without_statements_is_not_clean(self):
+        for document in ({}, {"Statement": []}):
+            self.assertIn("No policy statements", self.evidence(document))
+
 
 if __name__ == "__main__":
     unittest.main()

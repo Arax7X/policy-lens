@@ -24,12 +24,22 @@ def finding(category: str, severity: str, path: str, evidence: str, recommendati
     }
 
 
+def principal_names(value):
+    """AWS writes principals as {"AWS": "*"} as often as "*"."""
+    for item in as_list(value):
+        if isinstance(item, dict):
+            for inner in item.values():
+                yield from principal_names(inner)
+        else:
+            yield str(item)
+
+
 def audit_policy(document: dict, source: str) -> dict:
     findings = []
     statements = document.get("Statement", document.get("statements", []))
     if isinstance(statements, dict):
         statements = [statements]
-    if not isinstance(statements, list):
+    if not isinstance(statements, list) or not statements:
         return {
             "file": source,
             "score": 0,
@@ -37,7 +47,7 @@ def audit_policy(document: dict, source: str) -> dict:
                 "structure",
                 "high",
                 "$",
-                "Statement is not an object or array",
+                "No policy statements found",
                 "Provide one or more policy statements as objects.",
             )],
         }
@@ -57,10 +67,11 @@ def audit_policy(document: dict, source: str) -> dict:
         effect = str(statement.get("Effect", statement.get("effect", ""))).lower()
         actions = as_list(statement.get("Action", statement.get("actions", [])))
         resources = as_list(statement.get("Resource", statement.get("resources", [])))
-        principals = as_list(statement.get("Principal", statement.get("principal", [])))
+        principals = list(principal_names(statement.get("Principal", statement.get("principal"))))
         condition = statement.get("Condition", statement.get("condition"))
 
-        for action in actions:
+        # A wildcard in a Deny takes access away, so only grants are reported.
+        for action in actions if effect != "deny" else []:
             action = str(action)
             if action == "*" or action.endswith(":*"):
                 findings.append(finding(
@@ -71,7 +82,7 @@ def audit_policy(document: dict, source: str) -> dict:
                     "Replace wildcard actions with the minimum explicit actions required.",
                 ))
 
-        for resource in resources:
+        for resource in resources if effect != "deny" else []:
             resource = str(resource)
             if resource == "*" or resource.endswith(":*"):
                 findings.append(finding(
@@ -82,8 +93,7 @@ def audit_policy(document: dict, source: str) -> dict:
                     "Scope resource access to specific identifiers or narrowly defined patterns.",
                 ))
 
-        for principal in principals:
-            principal = str(principal)
+        for principal in principals if effect != "deny" else []:
             if principal == "*" or principal == "everyone":
                 findings.append(finding(
                     "identity",
@@ -103,7 +113,17 @@ def audit_policy(document: dict, source: str) -> dict:
                     "Remove the wildcard grant or require a documented conditional restriction.",
                 ))
 
-        if effect in {"allow", "deny"} and not actions:
+        for key in ("NotAction", "NotResource", "NotPrincipal"):
+            if effect == "allow" and key in statement:
+                findings.append(finding(
+                    "permissions",
+                    "high",
+                    f"{prefix}.{key}",
+                    f"Allow with {key} grants everything except what is listed",
+                    "List what is allowed instead of what is excluded.",
+                ))
+
+        if effect in {"allow", "deny"} and not actions and "NotAction" not in statement:
             findings.append(finding(
                 "structure",
                 "medium",
@@ -143,7 +163,7 @@ def main() -> int:
             reports.append(audit_policy(document, str(path)))
     except (OSError, json.JSONDecodeError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
-        return 1
+        return 2
 
     if args.as_json:
         print(json.dumps(reports, indent=2))
