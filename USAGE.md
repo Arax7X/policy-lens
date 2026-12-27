@@ -29,3 +29,11 @@ python3 -m py_compile policy_lens.py
 ## Newer checks
 
 Also flags `iam:PassRole` on every role, IAM actions that raise permissions, and actions that switch off audit logging.
+
+## In pipelines
+
+```sh
+policy-lens policies/ --fail-on never
+```
+
+`--fail-on` sets the lowest severity that gives exit status 1: high (default), medium, low or never.
