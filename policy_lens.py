@@ -150,6 +150,15 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Limit the resources these IAM actions apply to.",
             ))
 
+        if effect == "allow" and {str(a).lower() for a in actions} & {"cloudtrail:stoplogging", "cloudtrail:deletetrail", "guardduty:deletedetector"}:
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Action",
+                "Can switch off audit logging",
+                "Keep this for a break-glass role only.",
+            ))
+
         if effect not in {"allow", "deny"}:
             findings.append(finding(
                 "structure",
