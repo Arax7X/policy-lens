@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--ignore TEXT` leaves out accepted findings.
 - Flags `sts:AssumeRole` on every role.
 - Flags actions that switch off audit logging.
 - Flags IAM actions that allow privilege escalation.
