@@ -66,6 +66,11 @@ class PassRole(unittest.TestCase):
         report = policy_lens.audit_policy({"Statement": [{"Effect": "Allow", "Action": "iam:PassRole", "Resource": "*"}]}, "p.json")
         self.assertIn("iam:PassRole on every role", [f["evidence"] for f in report["findings"]])
 
+class Escalation(unittest.TestCase):
+    def test_rule(self):
+        report = policy_lens.audit_policy({"Statement": [{"Effect": "Allow", "Action": "iam:AttachUserPolicy", "Resource": "*"}]}, "p.json")
+        self.assertIn("Can raise its own permissions", [f["evidence"] for f in report["findings"]])
+
 
 if __name__ == "__main__":
     unittest.main()

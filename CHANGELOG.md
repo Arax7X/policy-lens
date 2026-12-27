@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Flags IAM actions that allow privilege escalation.
 - Flags `iam:PassRole` on every role.
 
 ## 0.1.0

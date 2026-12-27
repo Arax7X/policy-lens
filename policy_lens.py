@@ -141,6 +141,15 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Name the roles that may be passed.",
             ))
 
+        if effect == "allow" and {str(a).lower() for a in actions} & {"iam:createpolicyversion", "iam:attachuserpolicy", "iam:attachrolepolicy", "iam:putuserpolicy", "iam:putrolepolicy", "iam:updateassumerolepolicy", "iam:createaccesskey"} and "*" in map(str, resources):
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Action",
+                "Can raise its own permissions",
+                "Limit the resources these IAM actions apply to.",
+            ))
+
         if effect not in {"allow", "deny"}:
             findings.append(finding(
                 "structure",
