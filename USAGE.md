@@ -25,3 +25,7 @@ PolicyLens is read-only and does not execute policy code or call cloud APIs.
 python3 -m unittest test_policy_lens.py
 python3 -m py_compile policy_lens.py
 ```
+
+## Newer checks
+
+Also flags `iam:PassRole` on every role, IAM actions that raise permissions, and actions that switch off audit logging.
