@@ -37,3 +37,7 @@ policy-lens policies/ --fail-on never
 ```
 
 `--fail-on` sets the lowest severity that gives exit status 1: high (default), medium, low or never.
+
+## Accepted findings
+
+`--ignore TEXT` leaves out findings whose path or evidence contains the text, and recalculates the score. Repeat it for more than one. The number left out is printed to standard error.
