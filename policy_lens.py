@@ -159,6 +159,15 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Keep this for a break-glass role only.",
             ))
 
+        if effect == "allow" and "sts:assumerole" in [str(a).lower() for a in actions] and "*" in map(str, resources):
+            findings.append(finding(
+                "identity",
+                "high",
+                f"{prefix}.Resource",
+                "Can assume every role",
+                "List the role ARNs that may be assumed.",
+            ))
+
         if effect not in {"allow", "deny"}:
             findings.append(finding(
                 "structure",

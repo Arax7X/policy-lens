@@ -76,6 +76,11 @@ class Audit(unittest.TestCase):
         report = policy_lens.audit_policy({"Statement": [{"Effect": "Allow", "Action": "cloudtrail:StopLogging", "Resource": "arn:aws:cloudtrail:x:1:trail/a"}]}, "p.json")
         self.assertIn("Can switch off audit logging", [f["evidence"] for f in report["findings"]])
 
+class Assume(unittest.TestCase):
+    def test_rule(self):
+        report = policy_lens.audit_policy({"Statement": [{"Effect": "Allow", "Action": "sts:AssumeRole", "Resource": "*"}]}, "p.json")
+        self.assertIn("Can assume every role", [f["evidence"] for f in report["findings"]])
+
 
 if __name__ == "__main__":
     unittest.main()
