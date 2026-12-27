@@ -183,6 +183,22 @@ def audit_policy(document: dict, source: str) -> dict:
     return {"file": source, "score": score, "findings": findings}
 
 
+def expand(names):
+    """Files as given, and every matching file inside any folder."""
+    found = []
+    for name in names:
+        path = Path(name)
+        if not path.is_dir():
+            found.append(name)
+            continue
+        inside = sorted(str(p) for p in path.rglob("*")
+                        if p.is_file() and (p.suffix == ".json"))
+        if not inside:
+            raise ValueError(f"no JSON files in {name}")
+        found += inside
+    return found
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Offline authorization policy linter.")
     parser.add_argument("files", nargs="+")
@@ -193,7 +209,7 @@ def main(argv=None) -> int:
 
     reports = []
     try:
-        for name in args.files:
+        for name in expand(args.files):
             path = Path(name)
             document = json.loads(path.read_text(encoding="utf-8-sig"))
             if not isinstance(document, dict):
