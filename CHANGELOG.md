@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Flags `iam:PassRole` on every role.
+
 ## 0.1.0
 
 - Initial wildcard and principal policy auditor

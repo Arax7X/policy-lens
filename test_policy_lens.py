@@ -1,3 +1,7 @@
+import contextlib
+import io
+import tempfile
+from pathlib import Path
 import unittest
 
 import policy_lens
@@ -56,6 +60,11 @@ class Regressions(unittest.TestCase):
     def test_policy_without_statements_is_not_clean(self):
         for document in ({}, {"Statement": []}):
             self.assertIn("No policy statements", self.evidence(document))
+
+class PassRole(unittest.TestCase):
+    def test_rule(self):
+        report = policy_lens.audit_policy({"Statement": [{"Effect": "Allow", "Action": "iam:PassRole", "Resource": "*"}]}, "p.json")
+        self.assertIn("iam:PassRole on every role", [f["evidence"] for f in report["findings"]])
 
 
 if __name__ == "__main__":

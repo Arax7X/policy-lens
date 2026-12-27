@@ -132,6 +132,15 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Define explicit actions for the statement.",
             ))
 
+        if effect == "allow" and "iam:passrole" in [str(a).lower() for a in actions] and "*" in map(str, resources):
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Resource",
+                "iam:PassRole on every role",
+                "Name the roles that may be passed.",
+            ))
+
         if effect not in {"allow", "deny"}:
             findings.append(finding(
                 "structure",
