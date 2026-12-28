@@ -120,5 +120,15 @@ class LogGroupArns(unittest.TestCase):
             self.assertTrue(policy_lens.broad_resource(resource), resource)
 
 
+class WildcardActions(unittest.TestCase):
+    def test_partial_wildcard_covers_dangerous_actions(self):
+        report = policy_lens.audit_policy({"Statement": [{"Effect": "Allow", "Action": "iam:Attach*", "Resource": "*"}]}, "p.json")
+        self.assertIn("Can raise its own permissions", [f["evidence"] for f in report["findings"]])
+
+    def test_read_only_wildcard_does_not(self):
+        report = policy_lens.audit_policy({"Statement": [{"Effect": "Allow", "Action": "iam:Get*", "Resource": "*"}]}, "p.json")
+        self.assertNotIn("Can raise its own permissions", [f["evidence"] for f in report["findings"]])
+
+
 if __name__ == "__main__":
     unittest.main()

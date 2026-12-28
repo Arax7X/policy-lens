@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Partial wildcards such as `iam:Attach*` are now matched against the dangerous actions.
 - A log group ARN ending in `:*` is no longer reported as a wildcard resource.
 - Very deeply nested input is reported as invalid instead of crashing.
 - `--ignore TEXT` leaves out accepted findings.

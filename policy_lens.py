@@ -3,6 +3,7 @@ import argparse
 import json
 import re
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -43,6 +44,12 @@ def broad_resource(resource: str) -> bool:
     parts = resource.split(":", 5)
     name = parts[5] if parts[0] == "arn" and len(parts) == 6 else resource
     return re.fullmatch(r"([\w-]+:)?\*", name) is not None
+
+
+def grants(actions, dangerous) -> bool:
+    """True when any action, wildcards included, covers one of the dangerous ones."""
+    patterns = [str(action).lower() for action in actions]
+    return any(fnmatchcase(name, pattern) for pattern in patterns for name in dangerous)
 
 
 def audit_policy(document: dict, source: str) -> dict:
@@ -143,7 +150,7 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Define explicit actions for the statement.",
             ))
 
-        if effect == "allow" and "iam:passrole" in [str(a).lower() for a in actions] and "*" in map(str, resources):
+        if effect == "allow" and grants(actions, ["iam:passrole"]) and "*" in map(str, resources):
             findings.append(finding(
                 "permissions",
                 "high",
@@ -152,7 +159,7 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Name the roles that may be passed.",
             ))
 
-        if effect == "allow" and {str(a).lower() for a in actions} & {"iam:createpolicyversion", "iam:attachuserpolicy", "iam:attachrolepolicy", "iam:putuserpolicy", "iam:putrolepolicy", "iam:updateassumerolepolicy", "iam:createaccesskey"} and "*" in map(str, resources):
+        if effect == "allow" and grants(actions, ["iam:createpolicyversion", "iam:attachuserpolicy", "iam:attachrolepolicy", "iam:putuserpolicy", "iam:putrolepolicy", "iam:updateassumerolepolicy", "iam:createaccesskey"]) and "*" in map(str, resources):
             findings.append(finding(
                 "permissions",
                 "high",
@@ -161,7 +168,7 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Limit the resources these IAM actions apply to.",
             ))
 
-        if effect == "allow" and {str(a).lower() for a in actions} & {"cloudtrail:stoplogging", "cloudtrail:deletetrail", "guardduty:deletedetector"}:
+        if effect == "allow" and grants(actions, ["cloudtrail:stoplogging", "cloudtrail:deletetrail", "guardduty:deletedetector"]):
             findings.append(finding(
                 "permissions",
                 "high",
@@ -170,7 +177,7 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Keep this for a break-glass role only.",
             ))
 
-        if effect == "allow" and "sts:assumerole" in [str(a).lower() for a in actions] and "*" in map(str, resources):
+        if effect == "allow" and grants(actions, ["sts:assumerole"]) and "*" in map(str, resources):
             findings.append(finding(
                 "identity",
                 "high",
