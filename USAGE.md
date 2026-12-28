@@ -41,3 +41,7 @@ policy-lens policies/ --fail-on never
 ## Accepted findings
 
 `--ignore TEXT` leaves out findings whose path or evidence contains the text, and recalculates the score. Repeat it for more than one. The number left out is printed to standard error.
+
+## AWS CLI output
+
+The output of `aws iam get-policy-version`, `aws iam get-role` and `aws s3api get-bucket-policy` can be checked as saved; the policy inside is found automatically.

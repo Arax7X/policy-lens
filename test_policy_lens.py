@@ -130,5 +130,19 @@ class WildcardActions(unittest.TestCase):
         self.assertNotIn("Can raise its own permissions", [f["evidence"] for f in report["findings"]])
 
 
+class CliOutput(unittest.TestCase):
+    statement = {"Statement": [{"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::b/x"}]}
+
+    def test_get_policy_version(self):
+        self.assertEqual(policy_lens.unwrap({"PolicyVersion": {"Document": self.statement}}), self.statement)
+
+    def test_get_role(self):
+        self.assertEqual(policy_lens.unwrap({"Role": {"AssumeRolePolicyDocument": self.statement}}), self.statement)
+
+    def test_get_bucket_policy_string(self):
+        import json
+        self.assertEqual(policy_lens.unwrap({"Policy": json.dumps(self.statement)}), self.statement)
+
+
 if __name__ == "__main__":
     unittest.main()

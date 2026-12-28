@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reads the output of `aws iam get-policy-version`, `aws iam get-role` and `aws s3api get-bucket-policy` directly.
 - Partial wildcards such as `iam:Attach*` are now matched against the dangerous actions.
 - A log group ARN ending in `:*` is no longer reported as a wildcard resource.
 - Very deeply nested input is reported as invalid instead of crashing.

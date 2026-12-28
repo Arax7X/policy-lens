@@ -201,6 +201,22 @@ def audit_policy(document: dict, source: str) -> dict:
     return {"file": source, "score": score, "findings": findings}
 
 
+def unwrap(document):
+    """The policy inside the output of common AWS CLI "get" commands."""
+    if not isinstance(document, dict) or "Statement" in document or "statements" in document:
+        return document
+    for outer in ("PolicyVersion", "Role"):
+        if isinstance(document.get(outer), dict):
+            document = document[outer]
+    for key in ("Document", "AssumeRolePolicyDocument", "PolicyDocument", "Policy"):
+        inner = document.get(key)
+        if isinstance(inner, str):
+            inner = json.loads(inner)
+        if isinstance(inner, dict):
+            return inner
+    return document
+
+
 def expand(names):
     """Files as given, and every matching file inside any folder."""
     found = []
@@ -231,7 +247,7 @@ def main(argv=None) -> int:
     try:
         for name in expand(args.files):
             path = Path(name)
-            document = json.loads(path.read_text(encoding="utf-8-sig"))
+            document = unwrap(json.loads(path.read_text(encoding="utf-8-sig")))
             if not isinstance(document, dict):
                 raise ValueError(f"{path}: policy must be a JSON object")
             reports.append(audit_policy(document, str(path)))
