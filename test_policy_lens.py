@@ -111,5 +111,14 @@ class DeeplyNested(unittest.TestCase):
             self.assertEqual(policy_lens.main([str(path)]), 2)
 
 
+class LogGroupArns(unittest.TestCase):
+    def test_named_log_group_is_not_a_wildcard(self):
+        self.assertFalse(policy_lens.broad_resource("arn:aws:logs:eu-west-1:123456789012:log-group:/aws/lambda/app:*"))
+
+    def test_whole_service_is_still_reported(self):
+        for resource in ("*", "arn:aws:s3:::*", "arn:aws:logs:eu-west-1:1:log-group:*", "arn:aws:iam::1:*"):
+            self.assertTrue(policy_lens.broad_resource(resource), resource)
+
+
 if __name__ == "__main__":
     unittest.main()

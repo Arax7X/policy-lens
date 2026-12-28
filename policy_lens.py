@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any, Iterable
@@ -32,6 +33,16 @@ def principal_names(value):
                 yield from principal_names(inner)
         else:
             yield str(item)
+
+
+def broad_resource(resource: str) -> bool:
+    """True when the pattern covers a whole service, not one named thing.
+
+    ARNs such as CloudWatch log groups end in ":*" after a full name, which is narrow.
+    """
+    parts = resource.split(":", 5)
+    name = parts[5] if parts[0] == "arn" and len(parts) == 6 else resource
+    return re.fullmatch(r"([\w-]+:)?\*", name) is not None
 
 
 def audit_policy(document: dict, source: str) -> dict:
@@ -84,7 +95,7 @@ def audit_policy(document: dict, source: str) -> dict:
 
         for resource in resources if effect != "deny" else []:
             resource = str(resource)
-            if resource == "*" or resource.endswith(":*"):
+            if broad_resource(resource):
                 findings.append(finding(
                     "permissions",
                     "high",
