@@ -100,6 +100,16 @@ class Ignore(unittest.TestCase):
             policy_lens.main(["--ignore", "", "--fail-on", "never", __file__ + ".missing"])
         self.assertNotIn("Ignored 1", err.getvalue())
 
+class DeeplyNested(unittest.TestCase):
+    def test_no_crash(self):
+        import contextlib, io, sys, tempfile, policy_lens
+        from pathlib import Path
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):
+            path = Path(folder) / "p.json"
+            path.write_text("[" * 100000)
+            self.assertEqual(policy_lens.main([str(path)]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -217,7 +217,7 @@ def main(argv=None) -> int:
             if not isinstance(document, dict):
                 raise ValueError(f"{path}: policy must be a JSON object")
             reports.append(audit_policy(document, str(path)))
-    except (OSError, json.JSONDecodeError, ValueError) as error:
+    except (OSError, ValueError, RecursionError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 2
 

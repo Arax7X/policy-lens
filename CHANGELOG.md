@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Very deeply nested input is reported as invalid instead of crashing.
 - `--ignore TEXT` leaves out accepted findings.
 - Flags `sts:AssumeRole` on every role.
 - Flags actions that switch off audit logging.
