@@ -57,3 +57,11 @@ In a GitHub Actions step, `--github` marks each finding on the run and the pull 
 ## GitHub code scanning
 
 `--sarif --fail-on never` writes SARIF 2.1.0 for your policy files. Upload the file with `github/codeql-action/upload-sarif` to see findings under code scanning.
+
+## Reading from a pipe
+
+Use `-` as the file name:
+
+```sh
+aws iam get-policy-version --policy-arn "$ARN" --version-id v1 | python3 policy_lens.py -
+```

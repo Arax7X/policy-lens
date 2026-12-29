@@ -268,5 +268,15 @@ class SarifTests(unittest.TestCase):
             self.assertGreaterEqual(result["locations"][0]["physicalLocation"]["region"]["startLine"], 1)
 
 
+class StdinTests(unittest.TestCase):
+    def test_dash_reads_the_pipe(self):
+        import contextlib, io, json, sys
+        from unittest import mock
+        with mock.patch.object(sys, "stdin", io.StringIO('{"Statement":[{"Effect":"Allow","Action":"*","Resource":"*"}]}')):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                policy_lens.main(["-", "--json"])
+        self.assertTrue(json.loads(out.getvalue())[0]["findings"])
+
+
 if __name__ == "__main__":
     unittest.main()

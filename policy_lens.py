@@ -367,7 +367,8 @@ def main(argv=None) -> int:
     try:
         for name in expand(args.files):
             path = Path(name)
-            document = unwrap(json.loads(path.read_text(encoding="utf-8-sig")))
+            text = sys.stdin.read().lstrip("\ufeff") if name == "-" else path.read_text(encoding="utf-8-sig")
+            document = unwrap(json.loads(text))
             if not isinstance(document, dict):
                 raise ValueError(f"{path}: policy must be a JSON object")
             reports.append(audit_policy(document, str(path)))
