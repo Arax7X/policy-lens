@@ -234,6 +234,18 @@ def audit_policy(document: dict, source: str) -> dict:
                 "List the role ARNs that may be assumed.",
             ))
 
+        if (effect == "allow" and grants(actions, ["sts:assumerolewithwebidentity"])
+                and any("token.actions.githubusercontent.com" in p for p in principals)):
+            subjects = list(condition_values(condition, "token.actions.githubusercontent.com:sub".__eq__))
+            if not subjects or any(s == "*" or s.startswith("repo:*") for s in subjects):
+                findings.append(finding(
+                    "identity",
+                    "high",
+                    f"{prefix}.Condition",
+                    "Any GitHub repository can assume this role",
+                    "Require token.actions.githubusercontent.com:sub to name your repository.",
+                ))
+
         if effect not in {"allow", "deny"}:
             findings.append(finding(
                 "structure",

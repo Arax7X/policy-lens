@@ -183,6 +183,20 @@ class LimitedPrincipals(unittest.TestCase):
                           {"StringNotEquals": {"aws:SourceAccount": "123456789012"}},
                           {"StringLike": {"aws:PrincipalArn": "*"}}):
             self.assertEqual(self.found(condition), ["Broad principal wildcard"], condition)
+class GitHubTrust(unittest.TestCase):
+    provider = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+
+    def found(self, pairs):
+        statement = {"Effect": "Allow", "Principal": {"Federated": self.provider},
+                     "Action": "sts:AssumeRoleWithWebIdentity", "Condition": {"StringLike": pairs}}
+        return [f["evidence"] for f in policy_lens.audit_policy({"Statement": [statement]}, "p")["findings"]]
+
+    def test_the_repository_must_be_named(self):
+        warning = ["Any GitHub repository can assume this role"]
+        key = "token.actions.githubusercontent.com:sub"
+        self.assertEqual(self.found({"token.actions.githubusercontent.com:aud": "sts.amazonaws.com"}), warning)
+        self.assertEqual(self.found({key: "repo:*"}), warning)
+        self.assertEqual(self.found({key: "repo:example-org/app:*"}), [])
 
 if __name__ == "__main__":
     unittest.main()

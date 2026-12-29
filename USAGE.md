@@ -28,7 +28,7 @@ python3 -m py_compile policy_lens.py
 
 ## Newer checks
 
-Also flags `iam:PassRole` on every role, IAM actions that raise permissions, and actions that switch off audit logging.
+Also flags `iam:PassRole` on every role, IAM actions that raise permissions, actions that switch off audit logging, and GitHub Actions trust policies that do not name a repository.
 
 ## In pipelines
 
