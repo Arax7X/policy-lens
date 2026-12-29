@@ -43,6 +43,10 @@ def broad_resource(resource: str) -> bool:
     """
     parts = resource.split(":", 5)
     name = parts[5] if parts[0] == "arn" and len(parts) == 6 else resource
+    # "*/*" is every object of every bucket. "table/*" is every table, but in S3
+    # "bucket/*" stays inside one bucket.
+    if name == "*/*" or (parts[2:3] != ["s3"] and re.fullmatch(r"[\w-]+/\*", name)):
+        return True
     return re.fullmatch(r"([\w-]+:)?\*", name) is not None
 
 

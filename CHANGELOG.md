@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `arn:aws:s3:::*/*`, `table/*` and similar are reported as wildcard resources.
 - `iam:PassRole`, `sts:AssumeRole` and escalation checks also apply to ARNs such as `role/*`.
 - Reads the output of `aws iam get-policy-version`, `aws iam get-role` and `aws s3api get-bucket-policy` directly.
 - Partial wildcards such as `iam:Attach*` are now matched against the dangerous actions.

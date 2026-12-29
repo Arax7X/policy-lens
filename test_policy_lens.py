@@ -154,6 +154,12 @@ class EveryRole(unittest.TestCase):
         self.assertIn("Can assume every role", self.evidence("sts:AssumeRole", "arn:aws:iam::*:role/*"))
         self.assertIn("Can raise its own permissions", self.evidence("iam:PutRolePolicy", arn))
         self.assertEqual(self.evidence("iam:PassRole", "arn:aws:iam::123456789012:role/app-*"), [])
+class BroadArns(unittest.TestCase):
+    def test_every_object_of_a_kind(self):
+        for arn in ("arn:aws:s3:::*/*", "arn:aws:dynamodb:*:*:table/*", "arn:aws:ssm:us-east-1:123456789012:parameter/*"):
+            self.assertTrue(policy_lens.broad_resource(arn), arn)
+        for arn in ("arn:aws:s3:::reports/*", "arn:aws:dynamodb:*:*:table/orders", "arn:aws:s3:::reports/2026/*"):
+            self.assertFalse(policy_lens.broad_resource(arn), arn)
 
 if __name__ == "__main__":
     unittest.main()
