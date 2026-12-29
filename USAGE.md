@@ -53,3 +53,7 @@ The output of `aws iam get-policy-version`, `aws iam get-role` and `aws s3api ge
 ## GitHub annotations
 
 In a GitHub Actions step, `--github` marks each finding on the run and the pull request.
+
+## GitHub code scanning
+
+`--sarif --fail-on never` writes SARIF 2.1.0 for your policy files. Upload the file with `github/codeql-action/upload-sarif` to see findings under code scanning.

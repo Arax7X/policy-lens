@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--sarif` writes a report for GitHub code scanning.
 - `--github` prints GitHub Actions annotations.
 - `--markdown` prints a table of findings.
 - More ways to raise permissions are reported, such as `iam:AddUserToGroup` and `iam:UpdateLoginProfile`, and more ways to switch off audit records.

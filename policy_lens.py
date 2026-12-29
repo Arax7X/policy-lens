@@ -6,6 +6,7 @@ import sys
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Iterable
+from urllib.parse import quote
 
 
 def as_list(value: Any) -> list:
@@ -326,6 +327,28 @@ def annotations(found):
         yield f"::{level} {where}::{escape(place + ': ' + item['evidence'])}"
 
 
+def sarif(found):
+    """SARIF 2.1.0, which GitHub code scanning and most security dashboards read."""
+    rules, results = {}, []
+    for file, line, place, item in found:
+        # The advice is the same for every hit of one check, so it names the rule.
+        rule = re.sub(r"[^a-z0-9]+", "-", item["recommendation"].lower()).strip("-")[:60]
+        rules[rule] = {"id": rule, "shortDescription": {"text": item["recommendation"]}}
+        location = {"artifactLocation": {"uri": quote("stdin" if file == "-" else Path(file).as_posix())}}
+        location["region"] = {"startLine": line or 1}
+        results.append({
+            "ruleId": rule,
+            "level": {"high": "error", "medium": "warning"}.get(item["severity"], "note"),
+            "message": {"text": f"{place}: {item['evidence']}"},
+            "locations": [{"physicalLocation": location}],
+        })
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{"tool": {"driver": {"name": "policy-lens", "rules": list(rules.values())}}, "results": results}],
+    }
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Offline authorization policy linter.")
     parser.add_argument("files", nargs="+")
@@ -333,6 +356,7 @@ def main(argv=None) -> int:
     output.add_argument("--json", action="store_true", dest="as_json")
     output.add_argument("--markdown", action="store_true", help="a table for pull requests and reports")
     output.add_argument("--github", action="store_true", help="GitHub Actions annotations")
+    output.add_argument("--sarif", action="store_true", help="for code scanning dashboards")
     parser.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="high",
                         help="lowest severity that gives exit status 1")
     parser.add_argument("--ignore", action="append", default=[], metavar="TEXT",
@@ -364,6 +388,8 @@ def main(argv=None) -> int:
         print(f"Ignored {ignored} finding(s)", file=sys.stderr)
     if args.as_json:
         print(json.dumps(reports, indent=2))
+    elif args.sarif:
+        print(json.dumps(sarif(rows(reports)), indent=2))
     elif args.github:
         for command in annotations(rows(reports)):
             print(command)
