@@ -65,3 +65,12 @@ Use `-` as the file name:
 ```sh
 aws iam get-policy-version --policy-arn "$ARN" --version-id v1 | python3 policy_lens.py -
 ```
+
+## Install as a command
+
+```sh
+pipx install git+https://github.com/Arax7X/policy-lens
+policy-lens --help
+```
+
+`pip install` works too, inside a virtual environment.

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "policy-lens"
+version = "0.2.0.dev0"
+description = "Audit AWS IAM policy files"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+
+[project.scripts]
+policy-lens = "policy_lens:main"
+
+[tool.setuptools]
+py-modules = ["policy_lens"]
