@@ -16,3 +16,7 @@ jobs:
       - run: python3 -m unittest test_policy_lens.py
       - run: python3 -m py_compile policy_lens.py
       - run: pip install . && policy-lens --help
+      - uses: ./
+        with:
+          path: examples
+          fail-on: never
