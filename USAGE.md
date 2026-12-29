@@ -45,3 +45,7 @@ policy-lens policies/ --fail-on never
 ## AWS CLI output
 
 The output of `aws iam get-policy-version`, `aws iam get-role` and `aws s3api get-bucket-policy` can be checked as saved; the policy inside is found automatically.
+
+## Markdown report
+
+`--markdown` prints the findings as a table, ready for a pull request comment or a ticket.
