@@ -62,6 +62,21 @@ def grants(actions, dangerous) -> bool:
     return any(fnmatchcase(name, pattern) for pattern in patterns for name in dangerous)
 
 
+# AWS accepts only "*" as the resource for these, so there is nothing to narrow.
+NEEDS_ANY_RESOURCE = (
+    "ecr:getauthorizationtoken", "sts:getcalleridentity", "s3:listallmybuckets",
+    "ec2:describe*", "elasticloadbalancing:describe*", "cloudwatch:putmetricdata",
+    "cloudwatch:getmetricdata", "cloudwatch:listmetrics",
+    "xray:puttracesegments", "xray:puttelemetryrecords",
+)
+
+
+def needs_any_resource(actions) -> bool:
+    return bool(actions) and all(
+        any(fnmatchcase(str(action).lower(), pattern) for pattern in NEEDS_ANY_RESOURCE)
+        for action in actions)
+
+
 def audit_policy(document: dict, source: str) -> dict:
     findings = []
     statements = document.get("Statement", document.get("statements", []))
@@ -110,7 +125,8 @@ def audit_policy(document: dict, source: str) -> dict:
                     "Replace wildcard actions with the minimum explicit actions required.",
                 ))
 
-        for resource in resources if effect != "deny" else []:
+        narrowable = effect != "deny" and not needs_any_resource(actions)
+        for resource in resources if narrowable else []:
             resource = str(resource)
             if broad_resource(resource):
                 findings.append(finding(
@@ -131,7 +147,7 @@ def audit_policy(document: dict, source: str) -> dict:
                     "Replace public or broad principals with named identities, roles, or groups.",
                 ))
 
-        if effect == "allow" and not condition:
+        if effect == "allow" and not condition and not needs_any_resource(actions):
             if "*" in [str(action) for action in actions] or "*" in [str(resource) for resource in resources]:
                 findings.append(finding(
                     "permissions",

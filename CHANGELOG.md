@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `"Resource": "*"` is no longer reported when every action in the statement only works that way, such as `ecr:GetAuthorizationToken`.
 - `arn:aws:s3:::*/*`, `table/*` and similar are reported as wildcard resources.
 - `iam:PassRole`, `sts:AssumeRole` and escalation checks also apply to ARNs such as `role/*`.
 - Reads the output of `aws iam get-policy-version`, `aws iam get-role` and `aws s3api get-bucket-policy` directly.

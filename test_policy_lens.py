@@ -160,6 +160,14 @@ class BroadArns(unittest.TestCase):
             self.assertTrue(policy_lens.broad_resource(arn), arn)
         for arn in ("arn:aws:s3:::reports/*", "arn:aws:dynamodb:*:*:table/orders", "arn:aws:s3:::reports/2026/*"):
             self.assertFalse(policy_lens.broad_resource(arn), arn)
+class ActionsThatNeedStar(unittest.TestCase):
+    def findings(self, actions):
+        return policy_lens.audit_policy({"Statement": [{"Effect": "Allow", "Action": actions, "Resource": "*"}]}, "p")["findings"]
+
+    def test_star_is_fine_when_aws_requires_it(self):
+        self.assertEqual(self.findings(["ecr:GetAuthorizationToken", "ec2:DescribeInstances"]), [])
+        self.assertTrue(self.findings(["ecr:GetAuthorizationToken", "ecr:BatchGetImage"]))
+        self.assertTrue(self.findings("ec2:*"))
 
 if __name__ == "__main__":
     unittest.main()
