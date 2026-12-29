@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--github` prints GitHub Actions annotations.
 - `--markdown` prints a table of findings.
 - More ways to raise permissions are reported, such as `iam:AddUserToGroup` and `iam:UpdateLoginProfile`, and more ways to switch off audit records.
 - Flags a GitHub Actions trust policy that does not say which repository may assume the role.
