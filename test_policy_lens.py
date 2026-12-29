@@ -168,6 +168,21 @@ class ActionsThatNeedStar(unittest.TestCase):
         self.assertEqual(self.findings(["ecr:GetAuthorizationToken", "ec2:DescribeInstances"]), [])
         self.assertTrue(self.findings(["ecr:GetAuthorizationToken", "ecr:BatchGetImage"]))
         self.assertTrue(self.findings("ec2:*"))
+class LimitedPrincipals(unittest.TestCase):
+    def found(self, condition):
+        statement = {"Effect": "Allow", "Principal": {"AWS": "*"}, "Action": "sns:Publish",
+                     "Resource": "arn:aws:sns:us-east-1:123456789012:t", "Condition": condition}
+        return [f["evidence"] for f in policy_lens.audit_policy({"Statement": [statement]}, "p")["findings"]]
+
+    def test_a_condition_that_names_the_owner(self):
+        self.assertEqual(self.found({"StringEquals": {"AWS:SourceOwner": "123456789012"}}), [])
+        self.assertEqual(self.found({"StringEquals": {"aws:PrincipalOrgID": "o-example"}}), [])
+
+    def test_conditions_that_do_not_limit_who(self):
+        for condition in ({"Bool": {"aws:SecureTransport": "true"}},
+                          {"StringNotEquals": {"aws:SourceAccount": "123456789012"}},
+                          {"StringLike": {"aws:PrincipalArn": "*"}}):
+            self.assertEqual(self.found(condition), ["Broad principal wildcard"], condition)
 
 if __name__ == "__main__":
     unittest.main()

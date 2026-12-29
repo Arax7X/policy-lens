@@ -77,6 +77,28 @@ def needs_any_resource(actions) -> bool:
         for action in actions)
 
 
+# Condition keys that tie a public principal to one account, organisation or network.
+LIMITING_KEYS = {
+    "aws:principalorgid", "aws:principalaccount", "aws:principalarn", "aws:sourceaccount",
+    "aws:sourcearn", "aws:sourceowner", "aws:sourcevpc", "aws:sourcevpce",
+}
+
+
+def condition_values(condition, key_test):
+    """Values of matching condition keys, leaving out negated and IfExists tests."""
+    for operator, pairs in condition.items() if isinstance(condition, dict) else []:
+        if "not" in operator.lower() or "ifexists" in operator.lower() or operator == "Null":
+            continue
+        for key, value in pairs.items() if isinstance(pairs, dict) else []:
+            if key_test(key.lower()):
+                yield from map(str, as_list(value))
+
+
+def limited(condition) -> bool:
+    values = list(condition_values(condition, LIMITING_KEYS.__contains__))
+    return bool(values) and "*" not in values
+
+
 def audit_policy(document: dict, source: str) -> dict:
     findings = []
     statements = document.get("Statement", document.get("statements", []))
@@ -137,7 +159,7 @@ def audit_policy(document: dict, source: str) -> dict:
                     "Scope resource access to specific identifiers or narrowly defined patterns.",
                 ))
 
-        for principal in principals if effect != "deny" else []:
+        for principal in principals if effect != "deny" and not limited(condition) else []:
             if principal == "*" or principal == "everyone":
                 findings.append(finding(
                     "identity",

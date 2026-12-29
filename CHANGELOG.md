@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A `"*"` principal limited by a condition such as `aws:SourceOwner` or `aws:PrincipalOrgID`, as in default SNS topic policies, is no longer reported as public.
 - `"Resource": "*"` is no longer reported when every action in the statement only works that way, such as `ecr:GetAuthorizationToken`.
 - `arn:aws:s3:::*/*`, `table/*` and similar are reported as wildcard resources.
 - `iam:PassRole`, `sts:AssumeRole` and escalation checks also apply to ARNs such as `role/*`.
