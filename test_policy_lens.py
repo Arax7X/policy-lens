@@ -143,6 +143,17 @@ class CliOutput(unittest.TestCase):
         import json
         self.assertEqual(policy_lens.unwrap({"Policy": json.dumps(self.statement)}), self.statement)
 
+class EveryRole(unittest.TestCase):
+    def evidence(self, action, resource):
+        report = policy_lens.audit_policy({"Statement": [{"Effect": "Allow", "Action": action, "Resource": resource}]}, "p")
+        return [f["evidence"] for f in report["findings"]]
+
+    def test_an_arn_naming_every_role(self):
+        arn = "arn:aws:iam::123456789012:role/*"
+        self.assertIn("iam:PassRole on every role", self.evidence("iam:PassRole", arn))
+        self.assertIn("Can assume every role", self.evidence("sts:AssumeRole", "arn:aws:iam::*:role/*"))
+        self.assertIn("Can raise its own permissions", self.evidence("iam:PutRolePolicy", arn))
+        self.assertEqual(self.evidence("iam:PassRole", "arn:aws:iam::123456789012:role/app-*"), [])
 
 if __name__ == "__main__":
     unittest.main()
