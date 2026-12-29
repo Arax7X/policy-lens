@@ -207,7 +207,9 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Name the roles that may be passed.",
             ))
 
-        if effect == "allow" and grants(actions, ["iam:createpolicyversion", "iam:attachuserpolicy", "iam:attachrolepolicy", "iam:putuserpolicy", "iam:putrolepolicy", "iam:updateassumerolepolicy", "iam:createaccesskey"]) and every_identity(resources):
+        if effect == "allow" and grants(actions, ["iam:createpolicyversion", "iam:attachuserpolicy", "iam:attachrolepolicy", "iam:putuserpolicy", "iam:putrolepolicy", "iam:updateassumerolepolicy", "iam:createaccesskey",
+                                                "iam:setdefaultpolicyversion", "iam:attachgrouppolicy", "iam:putgrouppolicy",
+                                                "iam:addusertogroup", "iam:createloginprofile", "iam:updateloginprofile"]) and every_identity(resources):
             findings.append(finding(
                 "permissions",
                 "high",
@@ -216,7 +218,9 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Limit the resources these IAM actions apply to.",
             ))
 
-        if effect == "allow" and grants(actions, ["cloudtrail:stoplogging", "cloudtrail:deletetrail", "guardduty:deletedetector"]):
+        if effect == "allow" and grants(actions, ["cloudtrail:stoplogging", "cloudtrail:deletetrail", "guardduty:deletedetector",
+                                                "cloudtrail:puteventselectors", "config:stopconfigurationrecorder",
+                                                "config:deleteconfigurationrecorder"]):
             findings.append(finding(
                 "permissions",
                 "high",

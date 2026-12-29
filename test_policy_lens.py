@@ -198,5 +198,19 @@ class GitHubTrust(unittest.TestCase):
         self.assertEqual(self.found({key: "repo:*"}), warning)
         self.assertEqual(self.found({key: "repo:example-org/app:*"}), [])
 
+
+class MoreEscalationTests(unittest.TestCase):
+    def evidence(self, action):
+        document = {"Statement": [{"Effect": "Allow", "Action": action, "Resource": "*"}]}
+        return [f["evidence"] for f in policy_lens.audit_policy(document, "p")["findings"]]
+
+    def test_permission_raising_actions(self):
+        for action in ("iam:AddUserToGroup", "iam:UpdateLoginProfile", "iam:SetDefaultPolicyVersion"):
+            self.assertIn("Can raise its own permissions", self.evidence(action), action)
+
+    def test_audit_recording(self):
+        self.assertIn("Can switch off audit logging", self.evidence("config:StopConfigurationRecorder"))
+
+
 if __name__ == "__main__":
     unittest.main()
