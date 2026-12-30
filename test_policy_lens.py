@@ -321,5 +321,19 @@ class UnreadableFileTests(unittest.TestCase):
             self.assertIn("a.json", err.getvalue())
 
 
+class NetworkLimitTests(unittest.TestCase):
+    def public(self, condition):
+        report = policy_lens.audit_policy({"Statement": [{
+            "Effect": "Allow", "Principal": "*", "Action": "s3:GetObject",
+            "Resource": "arn:aws:s3:::site/a", "Condition": condition}]}, "p")
+        return [f for f in report["findings"] if f["category"] == "identity"]
+
+    def test_address_ranges_and_caller_accounts_limit_a_public_principal(self):
+        self.assertEqual(self.public({"IpAddress": {"aws:SourceIp": ["203.0.113.0/24"]}}), [])
+        self.assertEqual(self.public({"StringEquals": {"kms:CallerAccount": "123456789012"}}), [])
+        self.assertTrue(self.public({"IpAddress": {"aws:SourceIp": "0.0.0.0/0"}}))
+        self.assertTrue(self.public({"NotIpAddress": {"aws:SourceIp": "203.0.113.0/24"}}))
+
+
 if __name__ == "__main__":
     unittest.main()

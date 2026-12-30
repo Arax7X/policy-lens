@@ -83,6 +83,8 @@ def needs_any_resource(actions) -> bool:
 LIMITING_KEYS = {
     "aws:principalorgid", "aws:principalaccount", "aws:principalarn", "aws:sourceaccount",
     "aws:sourcearn", "aws:sourceowner", "aws:sourcevpc", "aws:sourcevpce",
+    "aws:principalorgpaths", "aws:sourceorgid", "kms:calleraccount", "s3:dataaccesspointaccount",
+    "aws:sourceip",
 }
 
 
@@ -98,7 +100,8 @@ def condition_values(condition, key_test):
 
 def limited(condition) -> bool:
     values = list(condition_values(condition, LIMITING_KEYS.__contains__))
-    return bool(values) and "*" not in values
+    # An address range that holds every address limits nothing.
+    return bool(values) and not {"*", "0.0.0.0/0", "::/0"}.intersection(values)
 
 
 def audit_policy(document: dict, source: str) -> dict:
