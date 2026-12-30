@@ -1,0 +1,5 @@
+- id: policy-lens
+  name: Check AWS IAM policies
+  entry: policy-lens
+  language: python
+  files: '(^|/)(iam|policies)/.*\.json$'

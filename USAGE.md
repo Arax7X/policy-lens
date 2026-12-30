@@ -97,3 +97,17 @@ python3 policy_lens.py --baseline baseline.json policies
 ```
 
 Run both from the same folder, so the file names match.
+
+## As a pre-commit hook
+
+Add this to `.pre-commit-config.yaml`, then run `pre-commit autoupdate` to pin the newest commit:
+
+```yaml
+repos:
+  - repo: https://github.com/Arax7X/policy-lens
+    rev: main
+    hooks:
+      - id: policy-lens
+```
+
+By default it checks files matching `(^|/)(iam|policies)/.*\.json$`; set `files:` to change that.
