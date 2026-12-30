@@ -335,5 +335,19 @@ class NetworkLimitTests(unittest.TestCase):
         self.assertTrue(self.public({"NotIpAddress": {"aws:SourceIp": "203.0.113.0/24"}}))
 
 
+class KeyPolicyTests(unittest.TestCase):
+    def evidence(self, **statement):
+        report = policy_lens.audit_policy(
+            {"Statement": [{"Effect": "Allow", "Resource": "*", **statement}]}, "p")
+        return [f["evidence"] for f in report["findings"]]
+
+    def test_star_means_this_key(self):
+        root = {"AWS": "arn:aws:iam::123456789012:root"}
+        self.assertEqual(self.evidence(Principal=root, Action=["kms:Encrypt", "kms:Decrypt"]), [])
+        self.assertEqual(self.evidence(Principal=root, Action="kms:*"), ["Wildcard action: kms:*"])
+        # An identity policy has no principal, so there "*" is every key.
+        self.assertIn("Wildcard resource: *", self.evidence(Action="kms:Decrypt"))
+
+
 if __name__ == "__main__":
     unittest.main()

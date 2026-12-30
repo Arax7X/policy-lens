@@ -152,7 +152,10 @@ def audit_policy(document: dict, source: str) -> dict:
                     "Replace wildcard actions with the minimum explicit actions required.",
                 ))
 
-        narrowable = effect != "deny" and not needs_any_resource(actions)
+        # In a KMS key policy, the only kind with KMS actions and a principal, "*" is that one key.
+        own_key = bool(principals) and bool(actions) and all(
+            str(action).lower().startswith("kms:") for action in actions)
+        narrowable = effect != "deny" and not own_key and not needs_any_resource(actions)
         for resource in resources if narrowable else []:
             resource = str(resource)
             if broad_resource(resource):
@@ -175,7 +178,8 @@ def audit_policy(document: dict, source: str) -> dict:
                 ))
 
         if effect == "allow" and not condition and not needs_any_resource(actions):
-            if "*" in [str(action) for action in actions] or "*" in [str(resource) for resource in resources]:
+            if "*" in [str(action) for action in actions] or (
+                    not own_key and "*" in [str(resource) for resource in resources]):
                 findings.append(finding(
                     "permissions",
                     "high",
