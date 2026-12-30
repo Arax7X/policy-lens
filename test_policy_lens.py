@@ -349,5 +349,28 @@ class KeyPolicyTests(unittest.TestCase):
         self.assertIn("Wildcard resource: *", self.evidence(Action="kms:Decrypt"))
 
 
+class BaselineOrderTests(unittest.TestCase):
+    def test_a_new_first_statement_does_not_bring_old_findings_back(self):
+        import json
+        old = {"Effect": "Allow", "Action": "s3:*", "Resource": "arn:aws:s3:::b/x"}
+        new = {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::b/y"}
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "p.json"
+            known = Path(directory) / "baseline.json"
+
+            def run(statements, *flags):
+                target.write_text(json.dumps({"Statement": statements}), encoding="utf-8")
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    return policy_lens.main([str(target), *flags])
+
+            run([old], "--write-baseline", str(known))
+            self.assertEqual(run([new, old], "--baseline", str(known)), 0)
+            # A second copy of a known finding is still new.
+            self.assertEqual(run([old, old], "--baseline", str(known)), 1)
+            # A baseline written before numbers were left out.
+            known.write_text(known.read_text().replace("Statement.", "Statement[0]."), encoding="utf-8")
+            self.assertEqual(run([new, old], "--baseline", str(known)), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

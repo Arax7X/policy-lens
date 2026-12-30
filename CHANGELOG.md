@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Adding a statement above others no longer makes `--baseline` report old findings again. Existing baseline files still work.
 - In a KMS key policy, `"Resource": "*"` means the key itself and is no longer reported as a wildcard.
 - A `"*"` principal limited by `aws:SourceIp`, `kms:CallerAccount` or a similar condition is no longer reported as public.
 - One file that cannot be parsed no longer hides the findings of the others, and the error names it. Exit status is still 2.
