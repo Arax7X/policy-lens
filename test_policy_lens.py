@@ -1,8 +1,10 @@
 import contextlib
 import io
+import json
 import tempfile
 from pathlib import Path
 import unittest
+from urllib.parse import quote
 
 import policy_lens
 
@@ -370,6 +372,34 @@ class BaselineOrderTests(unittest.TestCase):
             # A baseline written before numbers were left out.
             known.write_text(known.read_text().replace("Statement.", "Statement[0]."), encoding="utf-8")
             self.assertEqual(run([new, old], "--baseline", str(known)), 0)
+
+
+class AccountDetailsTests(unittest.TestCase):
+    def test_every_policy_of_an_account_is_checked_and_named(self):
+        wide = {"Statement": [{"Effect": "Allow", "Action": "s3:*", "Resource": "arn:aws:s3:::logs/*"}]}
+        document = {
+            "UserDetailList": [{"UserName": "ana", "UserPolicyList": [{"PolicyName": "own", "PolicyDocument": wide}]}],
+            "GroupDetailList": [],
+            "RoleDetailList": [
+                {"RoleName": "open", "Path": "/", "RolePolicyList": [], "AssumeRolePolicyDocument": {
+                    "Statement": [{"Effect": "Allow", "Principal": {"AWS": "*"}, "Action": "sts:AssumeRole"}]}},
+                {"RoleName": "AWSServiceRoleForX", "Path": "/aws-service-role/x.amazonaws.com/",
+                 "RolePolicyList": [{"PolicyName": "locked", "PolicyDocument": wide}]},
+            ],
+            "Policies": [
+                {"PolicyName": "mine", "Arn": "arn:aws:iam::123456789012:policy/mine", "PolicyVersionList": [
+                    {"IsDefaultVersion": False, "Document": wide},
+                    {"IsDefaultVersion": True, "Document": quote(json.dumps(wide))}]},
+                {"PolicyName": "AdministratorAccess", "Arn": "arn:aws:iam::aws:policy/AdministratorAccess",
+                 "PolicyVersionList": [{"IsDefaultVersion": True, "Document": wide}]},
+            ],
+        }
+        report = policy_lens.audit_policy(document, "account.json")
+        self.assertEqual([f["path"] for f in report["findings"]], [
+            "User/ana policy own Statement[0].Action",
+            "Role/open trust Statement[0].Principal",
+            "Policy/mine Statement[0].Action",
+        ])
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Checks a whole account from the output of `aws iam get-account-authorization-details`, naming the user, group, role or policy in each finding.
 - Adding a statement above others no longer makes `--baseline` report old findings again. Existing baseline files still work.
 - In a KMS key policy, `"Resource": "*"` means the key itself and is no longer reported as a wildcard.
 - A `"*"` principal limited by `aws:SourceIp`, `kms:CallerAccount` or a similar condition is no longer reported as public.

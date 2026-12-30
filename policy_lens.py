@@ -7,7 +7,7 @@ from collections import Counter
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Iterable
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 
 def as_list(value: Any) -> list:
@@ -104,7 +104,55 @@ def limited(condition) -> bool:
     return bool(values) and not {"*", "0.0.0.0/0", "::/0"}.intersection(values)
 
 
+# What "aws iam get-account-authorization-details" lists: who, name field, inline policies.
+ACCOUNT_LISTS = (
+    ("UserDetailList", "User", "UserName", "UserPolicyList"),
+    ("GroupDetailList", "Group", "GroupName", "GroupPolicyList"),
+    ("RoleDetailList", "Role", "RoleName", "RolePolicyList"),
+)
+
+
+def account_policies(document: dict):
+    """(owner, policy) for every policy in an account that its owner can change."""
+    def entries(value):
+        return [item for item in as_list(value) if isinstance(item, dict)]
+
+    for key, kind, name_key, inline_key in ACCOUNT_LISTS:
+        for item in entries(document.get(key)):
+            # Roles that AWS services create for themselves are locked.
+            if str(item.get("Path", "")).startswith("/aws-service-role/"):
+                continue
+            owner = f"{kind}/{item.get(name_key, 'unnamed')}"
+            if "AssumeRolePolicyDocument" in item:
+                yield f"{owner} trust", item["AssumeRolePolicyDocument"]
+            for policy in entries(item.get(inline_key)):
+                yield f"{owner} policy {policy.get('PolicyName', 'unnamed')}", policy.get("PolicyDocument")
+    for item in entries(document.get("Policies")):
+        # AWS writes and updates its own managed policies.
+        if str(item.get("Arn", "")).split(":")[4:5] == ["aws"]:
+            continue
+        for version in entries(item.get("PolicyVersionList")):
+            if version.get("IsDefaultVersion"):
+                yield f"Policy/{item.get('PolicyName', 'unnamed')}", version.get("Document")
+
+
+def audit_account(document: dict, source: str) -> dict:
+    findings = []
+    for owner, policy in account_policies(document):
+        # The CLI writes policies as objects; the API itself sends them URL-encoded.
+        if isinstance(policy, str):
+            policy = json.loads(unquote(policy))
+        if not isinstance(policy, dict):
+            raise ValueError(f"{owner} has no readable policy document")
+        for item in audit_policy(policy, source)["findings"]:
+            findings.append({**item, "path": f"{owner} {item['path']}"})
+    score = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3}[item["severity"]] for item in findings))
+    return {"file": source, "score": score, "findings": findings}
+
+
 def audit_policy(document: dict, source: str) -> dict:
+    if any(key in document for key, *_ in ACCOUNT_LISTS):
+        return audit_account(document, source)
     findings = []
     statements = document.get("Statement", document.get("statements", []))
     if isinstance(statements, dict):

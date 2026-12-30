@@ -46,6 +46,15 @@ policy-lens policies/ --fail-on never
 
 The output of `aws iam get-policy-version`, `aws iam get-role` and `aws s3api get-bucket-policy` can be checked as saved; the policy inside is found automatically.
 
+## A whole AWS account
+
+```sh
+aws iam get-account-authorization-details > account.json
+python3 policy_lens.py account.json
+```
+
+Every inline policy, trust policy and your own managed policies (default version) are checked, and each finding names the user, group, role or policy. AWS managed policies and the locked roles of AWS services are left out, as you cannot change them. The file describes your account, so keep it out of git.
+
 ## Markdown report
 
 `--markdown` prints the findings as a table, ready for a pull request comment or a ticket.
