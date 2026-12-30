@@ -3,6 +3,7 @@ import argparse
 import json
 import re
 import sys
+from collections import Counter
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Iterable
@@ -349,6 +350,21 @@ def sarif(found):
     }
 
 
+def finding_key(file, item):
+    """What makes a finding the same one next week: line numbers are left out, as they move."""
+    place = re.sub(r":\d+$", "", item["path"].replace("\\", "/"))
+    evidence = re.sub(r" on line \d+$", "", item["evidence"])
+    return (file.replace("\\", "/").removeprefix("./"), place.removeprefix("./"), evidence)
+
+
+def read_baseline(path):
+    try:
+        entries = json.loads(Path(path).read_text(encoding="utf-8"))
+        return Counter(tuple(map(str, entry)) for entry in entries)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"{path} is not a baseline file: {error}") from None
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Offline authorization policy linter.")
     parser.add_argument("files", nargs="+")
@@ -361,6 +377,9 @@ def main(argv=None) -> int:
                         help="lowest severity that gives exit status 1")
     parser.add_argument("--ignore", action="append", default=[], metavar="TEXT",
                         help="leave out findings whose path or evidence contains TEXT (repeatable)")
+    baseline = parser.add_mutually_exclusive_group()
+    baseline.add_argument("--write-baseline", metavar="FILE", help="record today's findings, then exit")
+    baseline.add_argument("--baseline", metavar="FILE", help="report only findings that are not in FILE")
     args = parser.parse_args(argv)
 
     reports = []
@@ -387,6 +406,32 @@ def main(argv=None) -> int:
                 report["findings"] = kept
                 report["score"] = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3}[f["severity"]] for f in kept))
         print(f"Ignored {ignored} finding(s)", file=sys.stderr)
+    if args.write_baseline:
+        keys = sorted(finding_key(report["file"], item) for report in reports for item in report["findings"])
+        try:
+            Path(args.write_baseline).write_text(json.dumps(keys, indent=2) + "\n", encoding="utf-8")
+        except OSError as error:
+            print(f"Error: {error}", file=sys.stderr)
+            return 2
+        print(f"Recorded {len(keys)} finding(s) in {args.write_baseline}", file=sys.stderr)
+        return 0
+    if args.baseline:
+        try:
+            known = read_baseline(args.baseline)
+        except (OSError, ValueError) as error:
+            print(f"Error: {error}", file=sys.stderr)
+            return 2
+        for report in reports:
+            new = []
+            for item in report["findings"]:
+                key = finding_key(report["file"], item)
+                # Each record covers one finding, so a second identical one is still new.
+                if known[key] > 0:
+                    known[key] -= 1
+                else:
+                    new.append(item)
+            report["findings"] = new
+            report["score"] = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3}.get(f["severity"], 0) for f in new))
     if args.as_json:
         print(json.dumps(reports, indent=2))
     elif args.sarif:

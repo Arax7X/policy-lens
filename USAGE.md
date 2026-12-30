@@ -86,3 +86,14 @@ policy-lens --help
 ```
 
 Findings show up on the pull request. For a fixed version, use a commit SHA instead of `main`.
+
+## Only fail on new findings
+
+Record the current findings once, commit the file, and later runs report only what is new:
+
+```sh
+python3 policy_lens.py --write-baseline baseline.json policies
+python3 policy_lens.py --baseline baseline.json policies
+```
+
+Run both from the same folder, so the file names match.
