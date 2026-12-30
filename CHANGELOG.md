@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- One file that cannot be parsed no longer hides the findings of the others, and the error names it. Exit status is still 2.
 - Can run as a pre-commit hook.
 - `--write-baseline` and `--baseline` report only findings that are new.
 - Can be used as a GitHub Action.

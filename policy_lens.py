@@ -383,16 +383,25 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     reports = []
+    failed = False
     try:
-        for name in expand(args.files):
-            path = Path(name)
+        names = expand(args.files)
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    for name in names:
+        path = Path(name)
+        # One unreadable file, such as an unfilled template, must not hide the rest.
+        try:
             text = sys.stdin.read().lstrip("\ufeff") if name == "-" else path.read_text(encoding="utf-8-sig")
             document = unwrap(json.loads(text))
             if not isinstance(document, dict):
-                raise ValueError(f"{path}: policy must be a JSON object")
+                raise ValueError("policy must be a JSON object")
             reports.append(audit_policy(document, str(path)))
-    except (OSError, ValueError, RecursionError) as error:
-        print(f"Error: {error}", file=sys.stderr)
+        except (OSError, ValueError, RecursionError) as error:
+            print(f"Error: {path}: {error}", file=sys.stderr)
+            failed = True
+    if failed and not reports:
         return 2
 
     if args.ignore:
@@ -407,6 +416,9 @@ def main(argv=None) -> int:
                 report["score"] = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3}[f["severity"]] for f in kept))
         print(f"Ignored {ignored} finding(s)", file=sys.stderr)
     if args.write_baseline:
+        if failed:
+            print("Error: no baseline written, because a file could not be read", file=sys.stderr)
+            return 2
         keys = sorted(finding_key(report["file"], item) for report in reports for item in report["findings"])
         try:
             Path(args.write_baseline).write_text(json.dumps(keys, indent=2) + "\n", encoding="utf-8")
@@ -451,6 +463,9 @@ def main(argv=None) -> int:
                 print(f"    {item['recommendation']}")
     levels = {"high": {"high"}, "medium": {"high", "medium"},
               "low": {"high", "medium", "low"}, "never": set()}[args.fail_on]
+    # An unread file means the audit is incomplete, whatever the others showed.
+    if failed:
+        return 2
     return 1 if any(item["severity"] in levels for item in [item for report in reports for item in report["findings"]]) else 0
 
 

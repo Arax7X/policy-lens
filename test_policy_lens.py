@@ -306,5 +306,20 @@ class BaselineTests(unittest.TestCase):
             self.assertEqual(run("--baseline", known)[0], 2)
 
 
+class UnreadableFileTests(unittest.TestCase):
+    def test_the_other_files_are_still_checked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "a.json").write_text('{"Statement": [%{ for x }]}', encoding="utf-8")
+            (folder / "b.json").write_text(
+                '{"Statement":[{"Effect":"Allow","Action":"*","Resource":"*"}]}', encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = policy_lens.main([directory])
+            self.assertEqual(code, 2)
+            self.assertIn("Wildcard action", out.getvalue())
+            self.assertIn("a.json", err.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
