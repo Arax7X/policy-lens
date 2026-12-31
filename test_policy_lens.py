@@ -447,5 +447,16 @@ class BucketsPublic(unittest.TestCase):
         self.assertFalse(self.found('s3:GetObject', '*'))
 
 
+class Boundary(unittest.TestCase):
+    def found(self, actions, resource):
+        report = policy_lens.audit_policy({'Statement': [{'Effect': 'Allow', 'Action': actions, 'Resource': resource}]}, 'p.json')
+        return 'Can raise its own permissions' in [f['evidence'] for f in report['findings']]
+
+    def test_it(self):
+        self.assertTrue(self.found('iam:DeleteRolePermissionsBoundary', '*'))
+        self.assertFalse(self.found('iam:DeleteRolePermissionsBoundary', 'arn:aws:iam::123456789012:role/one'))
+        self.assertFalse(self.found('s3:GetObject', '*'))
+
+
 if __name__ == "__main__":
     unittest.main()

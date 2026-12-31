@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Removing permissions boundaries from any identity is reported.
 - Changing the policy or public access of any bucket is reported.
 - Access to every secret or parameter is reported.
 - Reads the output of the Secrets Manager, ECR, SQS and SNS commands that show a policy.

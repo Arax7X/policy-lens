@@ -269,7 +269,7 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Name the roles that may be passed.",
             ))
 
-        if effect == "allow" and grants(actions, ["iam:createpolicyversion", "iam:attachuserpolicy", "iam:attachrolepolicy", "iam:putuserpolicy", "iam:putrolepolicy", "iam:updateassumerolepolicy", "iam:createaccesskey",
+        if effect == "allow" and grants(actions, ["iam:createpolicyversion", "iam:attachuserpolicy", "iam:attachrolepolicy", "iam:putuserpolicy", "iam:putrolepolicy", "iam:updateassumerolepolicy", "iam:createaccesskey", "iam:deleteuserpermissionsboundary", "iam:deleterolepermissionsboundary",
                                                 "iam:setdefaultpolicyversion", "iam:attachgrouppolicy", "iam:putgrouppolicy",
                                                 "iam:addusertogroup", "iam:createloginprofile", "iam:updateloginprofile"]) and every_identity(resources):
             findings.append(finding(
