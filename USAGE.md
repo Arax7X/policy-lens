@@ -44,7 +44,7 @@ policy-lens policies/ --fail-on never
 
 ## AWS CLI output
 
-The output of `aws iam get-policy-version`, `aws iam get-role` and `aws s3api get-bucket-policy` can be checked as saved; the policy inside is found automatically.
+The output of `aws iam get-policy-version`, `aws iam get-role`, `aws s3api get-bucket-policy` and the Secrets Manager, ECR, SQS and SNS commands that show a resource policy can be checked as saved; the policy inside is found automatically.
 
 ## A whole AWS account
 

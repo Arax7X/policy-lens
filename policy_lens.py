@@ -334,7 +334,11 @@ def unwrap(document):
     for outer in ("PolicyVersion", "Role"):
         if isinstance(document.get(outer), dict):
             document = document[outer]
-    for key in ("Document", "AssumeRolePolicyDocument", "PolicyDocument", "Policy"):
+    # SQS and SNS put the policy among the other attributes.
+    if isinstance(document.get("Attributes"), dict):
+        document = document["Attributes"]
+    for key in ("Document", "AssumeRolePolicyDocument", "PolicyDocument", "Policy",
+                "ResourcePolicy", "policyText"):  # Secrets Manager and ECR
         inner = document.get(key)
         if isinstance(inner, str):
             inner = json.loads(inner)

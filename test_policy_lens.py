@@ -415,5 +415,15 @@ class NotPublic(unittest.TestCase):
         self.assertTrue(self.public({"Bool": {"elasticfilesystem:AccessedViaMountTarget": "false"}}))
 
 
+class MoreCliOutput(unittest.TestCase):
+    def test_policies_from_secrets_manager_ecr_sqs_and_sns(self):
+        policy = json.dumps({"Statement": [{"Effect": "Allow", "Principal": "*", "Action": "sqs:SendMessage",
+                                            "Resource": "arn:aws:sqs:us-east-1:123456789012:q"}]})
+        for output in ({"ResourcePolicy": policy}, {"policyText": policy},
+                       {"Attributes": {"Policy": policy, "QueueArn": "x"}}):
+            report = policy_lens.audit_policy(policy_lens.unwrap(output), "o.json")
+            self.assertEqual([f["category"] for f in report["findings"]], ["identity"], output)
+
+
 if __name__ == "__main__":
     unittest.main()
