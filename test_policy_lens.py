@@ -402,5 +402,18 @@ class AccountDetailsTests(unittest.TestCase):
         ])
 
 
+class NotPublic(unittest.TestCase):
+    def public(self, condition):
+        document = {"Statement": [{"Effect": "Allow", "Principal": {"AWS": "*"}, "Condition": condition,
+                                   "Action": "elasticfilesystem:ClientMount", "Resource": "arn:aws:s3:::b/k"}]}
+        return any(f["category"] == "identity" for f in policy_lens.audit_policy(document, "p.json")["findings"])
+
+    def test_more_conditions_that_aws_counts_as_not_public(self):
+        self.assertFalse(self.public({"Bool": {"elasticfilesystem:AccessedViaMountTarget": "true"}}))
+        self.assertFalse(self.public({"StringLike": {"aws:userid": "AROAEXAMPLE:*"}}))
+        self.assertFalse(self.public({"ArnLike": {"s3:DataAccessPointArn": "arn:aws:s3:us-east-1:123456789012:accesspoint/a"}}))
+        self.assertTrue(self.public({"Bool": {"elasticfilesystem:AccessedViaMountTarget": "false"}}))
+
+
 if __name__ == "__main__":
     unittest.main()

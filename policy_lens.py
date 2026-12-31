@@ -85,6 +85,7 @@ LIMITING_KEYS = {
     "aws:sourcearn", "aws:sourceowner", "aws:sourcevpc", "aws:sourcevpce",
     "aws:principalorgpaths", "aws:sourceorgid", "kms:calleraccount", "s3:dataaccesspointaccount",
     "aws:sourceip",
+    "aws:userid", "s3:dataaccesspointarn",
 }
 
 
@@ -100,6 +101,10 @@ def condition_values(condition, key_test):
 
 def limited(condition) -> bool:
     values = list(condition_values(condition, LIMITING_KEYS.__contains__))
+    # EFS does not count a file system as public when clients must come through its mount targets.
+    mounted = condition_values(condition, "elasticfilesystem:accessedviamounttarget".__eq__)
+    if any(value.lower() == "true" for value in mounted):
+        return True
     # An address range that holds every address limits nothing.
     return bool(values) and not {"*", "0.0.0.0/0", "::/0"}.intersection(values)
 
