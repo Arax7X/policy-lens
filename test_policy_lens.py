@@ -458,5 +458,17 @@ class Boundary(unittest.TestCase):
         self.assertFalse(self.found('s3:GetObject', '*'))
 
 
+class KeyDeletion(unittest.TestCase):
+    def found(self, resource, **extra):
+        statement = {"Effect": "Allow", "Action": "kms:ScheduleKeyDeletion", "Resource": resource, **extra}
+        report = policy_lens.audit_policy({"Statement": [statement]}, "p.json")
+        return "Can disable or delete every encryption key" in [f["evidence"] for f in report["findings"]]
+
+    def test_it(self):
+        self.assertTrue(self.found("*"))
+        self.assertFalse(self.found("arn:aws:kms:eu-west-1:123456789012:key/abc"))
+        self.assertFalse(self.found("*", Principal={"AWS": "arn:aws:iam::123456789012:root"}))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Deleting or disabling any KMS key is reported.
 - Removing permissions boundaries from any identity is reported.
 - Changing the policy or public access of any bucket is reported.
 - Access to every secret or parameter is reported.

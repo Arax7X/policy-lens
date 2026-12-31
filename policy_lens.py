@@ -309,6 +309,17 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Name the buckets, or leave these actions to administrators.",
             ))
 
+        # In a key policy "*" is that one key, so only other policies count.
+        if (effect == "allow" and not condition and not own_key and "*" in map(str, resources)
+                and grants(actions, ["kms:schedulekeydeletion", "kms:disablekey"])):
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Action",
+                "Can disable or delete every encryption key",
+                "Keep key deletion for a break-glass role and name the keys.",
+            ))
+
         if effect == "allow" and grants(actions, ["sts:assumerole"]) and every_identity(resources):
             findings.append(finding(
                 "identity",
