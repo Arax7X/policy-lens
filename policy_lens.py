@@ -300,6 +300,15 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Name the secrets or parameters that may be read.",
             ))
 
+        if effect == "allow" and not condition and grants(actions, ["s3:putbucketpolicy", "s3:putbucketacl", "s3:putbucketpublicaccessblock", "s3:putaccountpublicaccessblock"]) and "*" in map(str, resources):
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Action",
+                "Can make any bucket public",
+                "Name the buckets, or leave these actions to administrators.",
+            ))
+
         if effect == "allow" and grants(actions, ["sts:assumerole"]) and every_identity(resources):
             findings.append(finding(
                 "identity",

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changing the policy or public access of any bucket is reported.
 - Access to every secret or parameter is reported.
 - Reads the output of the Secrets Manager, ECR, SQS and SNS commands that show a policy.
 - A public principal limited by `aws:userid`, `s3:DataAccessPointArn` or EFS mount targets is no longer reported.

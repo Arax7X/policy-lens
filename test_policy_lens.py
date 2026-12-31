@@ -436,5 +436,16 @@ class EverySecret(unittest.TestCase):
         self.assertFalse(self.found('s3:GetObject', '*'))
 
 
+class BucketsPublic(unittest.TestCase):
+    def found(self, actions, resource):
+        report = policy_lens.audit_policy({'Statement': [{'Effect': 'Allow', 'Action': actions, 'Resource': resource}]}, 'p.json')
+        return 'Can make any bucket public' in [f['evidence'] for f in report['findings']]
+
+    def test_it(self):
+        self.assertTrue(self.found('s3:PutBucketPolicy', '*'))
+        self.assertFalse(self.found('s3:PutBucketPolicy', 'arn:aws:s3:::reports'))
+        self.assertFalse(self.found('s3:GetObject', '*'))
+
+
 if __name__ == "__main__":
     unittest.main()
