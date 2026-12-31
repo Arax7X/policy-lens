@@ -425,5 +425,16 @@ class MoreCliOutput(unittest.TestCase):
             self.assertEqual([f["category"] for f in report["findings"]], ["identity"], output)
 
 
+class EverySecret(unittest.TestCase):
+    def found(self, actions, resource):
+        report = policy_lens.audit_policy({'Statement': [{'Effect': 'Allow', 'Action': actions, 'Resource': resource}]}, 'p.json')
+        return 'Can read every secret' in [f['evidence'] for f in report['findings']]
+
+    def test_it(self):
+        self.assertTrue(self.found('secretsmanager:GetSecretValue', '*'))
+        self.assertFalse(self.found('secretsmanager:GetSecretValue', 'arn:aws:secretsmanager:eu-west-1:123456789012:secret:app-abc'))
+        self.assertFalse(self.found('s3:GetObject', '*'))
+
+
 if __name__ == "__main__":
     unittest.main()

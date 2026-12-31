@@ -291,6 +291,15 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Keep this for a break-glass role only.",
             ))
 
+        if effect == "allow" and not condition and grants(actions, ["secretsmanager:getsecretvalue", "ssm:getparameter", "ssm:getparameters", "ssm:getparametersbypath"]) and "*" in map(str, resources):
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Action",
+                "Can read every secret",
+                "Name the secrets or parameters that may be read.",
+            ))
+
         if effect == "allow" and grants(actions, ["sts:assumerole"]) and every_identity(resources):
             findings.append(finding(
                 "identity",
