@@ -350,6 +350,16 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Keep backup deletion for a break-glass role.",
             ))
 
+        if effect == "allow" and not condition and "*" in map(str, resources) and grants(actions, [
+                "ec2:modifysnapshotattribute", "ec2:modifyimageattribute", "rds:modifydbsnapshotattribute", "rds:modifydbclustersnapshotattribute"]):
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Action",
+                "Can share disk and database snapshots with other accounts",
+                "Name the snapshots, or remove the sharing action.",
+            ))
+
         if effect == "allow" and grants(actions, ["sts:assumerole"]) and every_identity(resources):
             findings.append(finding(
                 "identity",
