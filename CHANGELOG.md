@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reads UTF-16 files, which Windows PowerShell writes.
 - Report deleting logs and security monitoring.
 - Report leaving the AWS organisation.
 - Report deletion of any database or bucket.

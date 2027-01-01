@@ -426,6 +426,12 @@ def audit_policy(document: dict, source: str) -> dict:
     return {"file": source, "score": score, "findings": findings}
 
 
+def read_text(path: Path) -> str:
+    """UTF-8, or the UTF-16 that Windows PowerShell writes for "aws ... > file.json"."""
+    data = path.read_bytes()
+    return data.decode("utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
+
+
 def unwrap(document):
     """The policy inside the output of common AWS CLI "get" commands."""
     if not isinstance(document, dict) or "Statement" in document or "statements" in document:
@@ -562,7 +568,7 @@ def main(argv=None) -> int:
         path = Path(name)
         # One unreadable file, such as an unfilled template, must not hide the rest.
         try:
-            text = sys.stdin.read().lstrip("\ufeff") if name == "-" else path.read_text(encoding="utf-8-sig")
+            text = sys.stdin.read().lstrip("\ufeff") if name == "-" else read_text(path)
             document = unwrap(json.loads(text))
             if not isinstance(document, dict):
                 raise ValueError("policy must be a JSON object")
