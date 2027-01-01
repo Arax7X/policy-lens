@@ -262,6 +262,35 @@ def audit_terraform(document: dict, source: str) -> dict:
     return report
 
 
+def audit_bindings(document: dict, source: str) -> dict:
+    """A Google Cloud IAM policy, as "gcloud projects get-iam-policy --format=json" prints it."""
+    findings = []
+    for index, binding in enumerate(as_list(document.get("bindings"))):
+        if not isinstance(binding, dict):
+            continue
+        role = str(binding.get("role", ""))
+        members = [str(m) for m in as_list(binding.get("members"))]
+        place = f"bindings[{index}]"
+        public = sorted({m for m in members if m in {"allUsers", "allAuthenticatedUsers"}})
+        if public:
+            findings.append(finding("identity", "high", f"{place}.members",
+                                    f"{role} is granted to {', '.join(public)}",
+                                    "Remove public members and name the accounts that need access."))
+        if role in {"roles/owner", "roles/editor"}:
+            robots = [m for m in members if m.startswith("serviceAccount:")]
+            if robots:
+                findings.append(finding("privilege", "high", f"{place}.role",
+                                        f"{len(robots)} service account(s) hold {role}",
+                                        "Grant a narrow predefined role instead of a basic role."))
+        elif role in {"roles/iam.serviceAccountTokenCreator", "roles/iam.serviceAccountUser",
+                      "roles/iam.serviceAccountKeyAdmin"}:
+            findings.append(finding("privilege", "medium", f"{place}.role",
+                                    f"{role} is granted on the whole project",
+                                    "Grant it on the single service account that is needed."))
+    score = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3}[item["severity"]] for item in findings))
+    return {"file": source, "score": score, "findings": findings}
+
+
 def audit_policy(document: dict, source: str) -> dict:
     if any(key in document for key, *_ in ACCOUNT_LISTS):
         return audit_account(document, source)
@@ -271,6 +300,8 @@ def audit_policy(document: dict, source: str) -> dict:
                            source)
     if "format_version" in document and ("planned_values" in document or "values" in document):
         return audit_terraform(document, source)
+    if "Statement" not in document and isinstance(document.get("bindings"), list):
+        return audit_bindings(document, source)
     findings = []
     statements = document.get("Statement", document.get("statements", []))
     if isinstance(statements, dict):
