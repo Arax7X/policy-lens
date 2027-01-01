@@ -320,6 +320,16 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Keep key deletion for a break-glass role and name the keys.",
             ))
 
+        if effect == "allow" and not condition and "*" in map(str, resources) and grants(actions, [
+                "ssm:sendcommand", "ssm:startsession"]):
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Action",
+                "Can run commands on every server",
+                "Name the instances, or require a tag in a condition.",
+            ))
+
         if effect == "allow" and grants(actions, ["sts:assumerole"]) and every_identity(resources):
             findings.append(finding(
                 "identity",
