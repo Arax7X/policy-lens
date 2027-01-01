@@ -360,6 +360,16 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Name the snapshots, or remove the sharing action.",
             ))
 
+        if effect == "allow" and not condition and "*" in map(str, resources) and grants(actions, [
+                "s3:deletebucket", "dynamodb:deletetable", "rds:deletedbinstance", "rds:deletedbcluster"]):
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Action",
+                "Can delete every database or bucket",
+                "Name the resources, or keep deletion for an administrator.",
+            ))
+
         if effect == "allow" and grants(actions, ["sts:assumerole"]) and every_identity(resources):
             findings.append(finding(
                 "identity",
