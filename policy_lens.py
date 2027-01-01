@@ -320,6 +320,10 @@ def audit_azure(actions, scopes, source: str) -> dict:
                    "microsoft.authorization/roleassignments/*"} for a in actions):
         findings.append(finding("privilege", "high", "actions", "Role can give out access, including to itself",
                                 "Remove Microsoft.Authorization write actions."))
+    if "*" not in actions and any(a in {"microsoft.compute/*", "microsoft.compute/virtualmachines/*",
+                                         "microsoft.compute/virtualmachines/runcommand/action"} for a in actions):
+        findings.append(finding("privilege", "high", "actions", "Role can run commands on virtual machines",
+                                "Give run command only to the people who administer those machines."))
     if broad:
         findings.append(finding("resource", "medium", "assignableScopes",
                                 "Role can be assigned across a management group or everywhere",

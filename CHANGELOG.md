@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Azure roles that can run commands on virtual machines are reported.
 - Gmail accounts with the owner or editor role are reported.
 - README lists the supported clouds.
 - Azure role definitions are checked for wildcard and access-granting actions.
