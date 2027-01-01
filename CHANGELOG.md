@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Gmail accounts with the owner or editor role are reported.
 - README lists the supported clouds.
 - Azure role definitions are checked for wildcard and access-granting actions.
 - Google Cloud IAM policies are checked for public members and broad roles.

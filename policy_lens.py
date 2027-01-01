@@ -276,6 +276,11 @@ def audit_bindings(document: dict, source: str) -> dict:
             findings.append(finding("identity", "high", f"{place}.members",
                                     f"{role} is granted to {', '.join(public)}",
                                     "Remove public members and name the accounts that need access."))
+        personal = [m for m in members if m.startswith("user:") and m.endswith("@gmail.com")]
+        if personal and role in {"roles/owner", "roles/editor"}:
+            findings.append(finding("identity", "medium", f"{place}.members",
+                                    f"{len(personal)} personal Gmail account(s) hold {role}",
+                                    "Use company accounts, which you can switch off when someone leaves."))
         if role in {"roles/owner", "roles/editor"}:
             robots = [m for m in members if m.startswith("serviceAccount:")]
             if robots:
