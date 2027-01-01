@@ -155,9 +155,70 @@ def audit_account(document: dict, source: str) -> dict:
     return {"file": source, "score": score, "findings": findings}
 
 
+def is_template(document: dict) -> bool:
+    """A CloudFormation template written in JSON, as "cdk synth" produces."""
+    resources = document.get("Resources")
+    return isinstance(resources, dict) and any(
+        isinstance(item, dict) and str(item.get("Type", "")).startswith("AWS::") for item in resources.values())
+
+
+PSEUDO = {"AWS::AccountId": "123456789012", "AWS::Partition": "aws", "AWS::Region": "REGION"}
+
+
+def plain(value):
+    """A template value with Fn::Sub written out and both sides of every Fn::If kept."""
+    if isinstance(value, list):
+        items = []
+        for item in value:
+            result = plain(item)
+            items += result if isinstance(result, list) and isinstance(item, dict) else [result]
+        return items
+    if not isinstance(value, dict):
+        return value
+    if value == {"Ref": "AWS::NoValue"}:
+        return []
+    if "Fn::Sub" in value:
+        text = as_list(value["Fn::Sub"])[:1]
+        if text and isinstance(text[0], str):
+            return re.sub(r"\$\{(AWS::\w+)\}", lambda m: PSEUDO.get(m.group(1), m.group(0)), text[0])
+    branches = value.get("Fn::If")
+    if isinstance(branches, list) and len(branches) == 3:
+        return [item for branch in branches[1:] for item in as_list(plain(branch))]
+    return {key: plain(inner) for key, inner in value.items()}
+
+
+def embedded(value, place: str):
+    """(place, policy) for every policy found anywhere inside a value."""
+    if isinstance(value, dict):
+        # Web firewall rules also have a "Statement", which is not a permission.
+        if any(isinstance(item, dict) and ("Effect" in item or "Fn::If" in item or "Action" in item)
+               for item in as_list(value.get("Statement"))):
+            yield place, value
+            return
+        for key, inner in value.items():
+            yield from embedded(inner, f"{place}.{key}")
+    elif isinstance(value, list):
+        for index, inner in enumerate(value):
+            yield from embedded(inner, f"{place}[{index}]")
+
+
+def audit_found(policies, source: str) -> dict:
+    """One report for the (place, policy) pairs found inside a larger file."""
+    findings = []
+    for place, policy in policies:
+        for item in audit_policy(policy, source)["findings"]:
+            findings.append({**item, "path": f"{place} {item['path']}"})
+    score = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3}[item["severity"]] for item in findings))
+    return {"file": source, "score": score, "findings": findings}
+
+
 def audit_policy(document: dict, source: str) -> dict:
     if any(key in document for key, *_ in ACCOUNT_LISTS):
         return audit_account(document, source)
+    if "Statement" not in document and is_template(document):
+        return audit_found((found for name, item in document["Resources"].items() if isinstance(item, dict)
+                            for found in embedded(plain(item.get("Properties")), f"Resources.{name}.Properties")),
+                           source)
     findings = []
     statements = document.get("Statement", document.get("statements", []))
     if isinstance(statements, dict):
