@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Checks the policies in Terraform plans and state, from `terraform show -json`.
 - Checks every policy inside a CloudFormation template written in JSON.
 - Reads UTF-16 files, which Windows PowerShell writes.
 - Report deleting logs and security monitoring.

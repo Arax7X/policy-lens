@@ -212,6 +212,56 @@ def audit_found(policies, source: str) -> dict:
     return {"file": source, "score": score, "findings": findings}
 
 
+def planned_resources(module):
+    if not isinstance(module, dict):
+        return
+    for item in as_list(module.get("resources")):
+        # Data sources only repeat, or look up, what is checked where it is used.
+        if isinstance(item, dict) and item.get("mode") != "data":
+            yield item
+    for child in as_list(module.get("child_modules")):
+        yield from planned_resources(child)
+
+
+def written_policies(value, place: str):
+    """(place, policy) for every policy that Terraform holds as a string of JSON."""
+    if isinstance(value, str) and value.lstrip().startswith("{") and '"Statement"' in value:
+        try:
+            policy = json.loads(value)
+        except ValueError:
+            return
+        if isinstance(policy, dict) and "Statement" in policy:
+            yield place, policy
+    elif isinstance(value, dict):
+        for key, inner in value.items():
+            yield from written_policies(inner, f"{place}.{key}")
+    elif isinstance(value, list):
+        for index, inner in enumerate(value):
+            yield from written_policies(inner, f"{place}[{index}]")
+
+
+def audit_terraform(document: dict, source: str) -> dict:
+    """The output of "terraform show -json", for a plan or for the state."""
+    values = document.get("planned_values") or document.get("values") or {}
+    report = audit_found(
+        (found for item in planned_resources(values.get("root_module") if isinstance(values, dict) else None)
+         for found in written_policies(item.get("values"), str(item.get("address", "resource")))), source)
+    for change in as_list(document.get("resource_changes")):
+        detail = change.get("change") if isinstance(change, dict) else None
+        unknown = detail.get("after_unknown") if isinstance(detail, dict) else None
+        for key in ("policy", "assume_role_policy"):
+            if isinstance(unknown, dict) and unknown.get(key) is True:
+                report["findings"].append(finding(
+                    "structure",
+                    "low",
+                    f"{change.get('address', 'resource')}.{key}",
+                    "Policy is not known until apply, so it was not checked",
+                    "Check the state after applying, with terraform show -json.",
+                ))
+                report["score"] = max(0, report["score"] - 3)
+    return report
+
+
 def audit_policy(document: dict, source: str) -> dict:
     if any(key in document for key, *_ in ACCOUNT_LISTS):
         return audit_account(document, source)
@@ -219,6 +269,8 @@ def audit_policy(document: dict, source: str) -> dict:
         return audit_found((found for name, item in document["Resources"].items() if isinstance(item, dict)
                             for found in embedded(plain(item.get("Properties")), f"Resources.{name}.Properties")),
                            source)
+    if "format_version" in document and ("planned_values" in document or "values" in document):
+        return audit_terraform(document, source)
     findings = []
     statements = document.get("Statement", document.get("statements", []))
     if isinstance(statements, dict):

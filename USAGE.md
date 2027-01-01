@@ -50,6 +50,16 @@ The output of `aws iam get-policy-version`, `aws iam get-role`, `aws s3api get-b
 
 Every policy inside a JSON template, including the ones `cdk synth` writes to `cdk.out`, is checked and named by its resource. `Fn::Sub` is written out and both sides of `Fn::If` are checked; other functions are not worked out. YAML templates are not read.
 
+## Terraform plans and state
+
+```sh
+terraform plan -out=tfplan
+terraform show -json tfplan > plan.json
+python3 policy_lens.py plan.json
+```
+
+Every policy in the planned resources is checked and named by its address. A policy that Terraform cannot know until apply is listed as not checked (low). The plan can hold secrets, so keep it out of git.
+
 ## A whole AWS account
 
 ```sh
