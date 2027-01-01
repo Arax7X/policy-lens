@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- README lists the supported clouds.
 - Azure role definitions are checked for wildcard and access-granting actions.
 - Google Cloud IAM policies are checked for public members and broad roles.
 - Checks the policies in Terraform plans and state, from `terraform show -json`.
