@@ -330,6 +330,16 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Name the instances, or require a tag in a condition.",
             ))
 
+        if effect == "allow" and not condition and "*" in map(str, resources) and grants(actions, [
+                "lambda:updatefunctioncode"]):
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Action",
+                "Can change the code of every function",
+                "Name the functions a deploy may update.",
+            ))
+
         if effect == "allow" and grants(actions, ["sts:assumerole"]) and every_identity(resources):
             findings.append(finding(
                 "identity",

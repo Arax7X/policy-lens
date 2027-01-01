@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Report code changes to every function.
 - Report commands on every server.
 - Deleting or disabling any KMS key is reported.
 - Removing permissions boundaries from any identity is reported.
