@@ -291,6 +291,38 @@ def audit_bindings(document: dict, source: str) -> dict:
     return {"file": source, "score": score, "findings": findings}
 
 
+def azure_role(document: dict):
+    """(actions, scopes) of an Azure role definition in either of its two shapes, else None."""
+    body = document.get("properties") if isinstance(document.get("properties"), dict) else document
+    lower = {str(key).lower(): value for key, value in body.items()}
+    if "assignablescopes" not in lower:
+        return None
+    actions = as_list(lower.get("actions", []))
+    for item in as_list(lower.get("permissions", [])):
+        if isinstance(item, dict):
+            actions += as_list(item.get("actions", []))
+    return [str(a).lower() for a in actions], [str(s) for s in as_list(lower["assignablescopes"])]
+
+
+def audit_azure(actions, scopes, source: str) -> dict:
+    findings = []
+    broad = any(s == "/" or s.lower().startswith("/providers/microsoft.management/") for s in scopes)
+    if "*" in actions:
+        findings.append(finding("privilege", "high", "actions", "Role allows every action",
+                                "List the operations the role really needs."))
+    elif any(a in {"microsoft.authorization/*", "microsoft.authorization/*/write",
+                   "microsoft.authorization/roleassignments/write",
+                   "microsoft.authorization/roleassignments/*"} for a in actions):
+        findings.append(finding("privilege", "high", "actions", "Role can give out access, including to itself",
+                                "Remove Microsoft.Authorization write actions."))
+    if broad:
+        findings.append(finding("resource", "medium", "assignableScopes",
+                                "Role can be assigned across a management group or everywhere",
+                                "Limit it to the subscription or resource group that needs it."))
+    score = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3}[item["severity"]] for item in findings))
+    return {"file": source, "score": score, "findings": findings}
+
+
 def audit_policy(document: dict, source: str) -> dict:
     if any(key in document for key, *_ in ACCOUNT_LISTS):
         return audit_account(document, source)
@@ -302,6 +334,8 @@ def audit_policy(document: dict, source: str) -> dict:
         return audit_terraform(document, source)
     if "Statement" not in document and isinstance(document.get("bindings"), list):
         return audit_bindings(document, source)
+    if "Statement" not in document and (role := azure_role(document)) is not None:
+        return audit_azure(*role, source)
     findings = []
     statements = document.get("Statement", document.get("statements", []))
     if isinstance(statements, dict):
