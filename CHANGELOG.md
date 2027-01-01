@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Report deletion of backups and snapshots.
 - Report code changes to every function.
 - Report commands on every server.
 - Deleting or disabling any KMS key is reported.

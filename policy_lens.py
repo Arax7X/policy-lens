@@ -340,6 +340,16 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Name the functions a deploy may update.",
             ))
 
+        if effect == "allow" and not condition and "*" in map(str, resources) and grants(actions, [
+                "backup:deleterecoverypoint", "backup:deletebackupvault", "rds:deletedbsnapshot", "rds:deletedbclustersnapshot", "ec2:deletesnapshot", "dynamodb:deletebackup"]):
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Action",
+                "Can delete backups and snapshots",
+                "Keep backup deletion for a break-glass role.",
+            ))
+
         if effect == "allow" and grants(actions, ["sts:assumerole"]) and every_identity(resources):
             findings.append(finding(
                 "identity",
