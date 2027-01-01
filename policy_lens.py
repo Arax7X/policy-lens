@@ -370,6 +370,16 @@ def audit_policy(document: dict, source: str) -> dict:
                 "Name the resources, or keep deletion for an administrator.",
             ))
 
+        if effect == "allow" and not condition and "*" in map(str, resources) and grants(actions, [
+                "organizations:leaveorganization", "organizations:closeaccount"]):
+            findings.append(finding(
+                "permissions",
+                "high",
+                f"{prefix}.Action",
+                "Can leave or close the AWS organisation account",
+                "Deny this action; only the management account should decide it.",
+            ))
+
         if effect == "allow" and grants(actions, ["sts:assumerole"]) and every_identity(resources):
             findings.append(finding(
                 "identity",

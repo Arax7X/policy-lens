@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Report leaving the AWS organisation.
 - Report deletion of any database or bucket.
 - Report sharing snapshots with other accounts.
 - Report deletion of backups and snapshots.
