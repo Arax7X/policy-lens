@@ -284,6 +284,11 @@ def audit_bindings(document: dict, source: str) -> dict:
             findings.append(finding("identity", "medium", f"{place}.members",
                                     f"{len(personal)} personal Gmail account(s) hold {role}",
                                     "Use company accounts, which you can switch off when someone leaves."))
+        if members and role in {"roles/iam.securityAdmin", "roles/resourcemanager.projectIamAdmin",
+                                "roles/resourcemanager.organizationAdmin", "roles/resourcemanager.folderIamAdmin"}:
+            findings.append(finding("privilege", "medium", f"{place}.role",
+                                    f"{role} lets its holders give themselves any role",
+                                    "Keep it for the few people who manage access."))
         if role in {"roles/owner", "roles/editor"}:
             robots = [m for m in members if m.startswith("serviceAccount:")]
             if robots:

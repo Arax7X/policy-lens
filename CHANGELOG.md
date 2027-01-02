@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Google Cloud roles that can give themselves any role, such as `roles/resourcemanager.projectIamAdmin`, are reported.
 - A condition such as `aws:PrincipalArn: arn:aws:iam::*:role/*`, which every account matches, no longer counts as a limit.
 - A principal such as `arn:aws:iam::*:root`, which is every AWS account, is reported.
 - Checks the whole list that `az role definition list` prints, naming the role in each finding.
