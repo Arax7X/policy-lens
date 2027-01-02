@@ -333,6 +333,18 @@ def audit_azure(actions, scopes, source: str) -> dict:
     return {"file": source, "score": score, "findings": findings}
 
 
+def audit_role_list(roles: list, source: str) -> dict:
+    """The array that "az role definition list" prints, each finding named by its role."""
+    findings = []
+    for index, role in enumerate(roles):
+        body = role.get("properties") if isinstance(role.get("properties"), dict) else role
+        name = body.get("roleName") or body.get("Name") or f"[{index}]"
+        findings += [{**item, "path": f"{name} {item['path']}"}
+                     for item in audit_azure(*azure_role(role), source)["findings"]]
+    score = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3}[item["severity"]] for item in findings))
+    return {"file": source, "score": score, "findings": findings}
+
+
 def audit_policy(document: dict, source: str) -> dict:
     if any(key in document for key, *_ in ACCOUNT_LISTS):
         return audit_account(document, source)
@@ -758,6 +770,10 @@ def main(argv=None) -> int:
         try:
             text = sys.stdin.read().lstrip("\ufeff") if name == "-" else read_text(path)
             document = unwrap(json.loads(text))
+            if isinstance(document, list) and document and all(
+                    isinstance(role, dict) and azure_role(role) for role in document):
+                reports.append(audit_role_list(document, str(path)))
+                continue
             if not isinstance(document, dict):
                 raise ValueError("policy must be a JSON object")
             reports.append(audit_policy(document, str(path)))

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Checks the whole list that `az role definition list` prints, naming the role in each finding.
 - Redirected output on Windows no longer crashes on names with letters outside its codepage.
 - Cutting the output short, as with `| head`, no longer ends in an error.
 - Azure roles that can run commands on virtual machines are reported.

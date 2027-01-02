@@ -46,6 +46,15 @@ policy-lens policies/ --fail-on never
 
 The output of `aws iam get-policy-version`, `aws iam get-role`, `aws s3api get-bucket-policy` and the Secrets Manager, ECR, SQS and SNS commands that show a resource policy can be checked as saved; the policy inside is found automatically.
 
+## Azure role lists
+
+```sh
+az role definition list --custom-role-only true > roles.json
+python3 policy_lens.py roles.json
+```
+
+Every role in the list is checked and named.
+
 ## CloudFormation templates
 
 Every policy inside a JSON template, including the ones `cdk synth` writes to `cdk.out`, is checked and named by its resource. `Fn::Sub` is written out and both sides of `Fn::If` are checked; other functions are not worked out. YAML templates are not read.
