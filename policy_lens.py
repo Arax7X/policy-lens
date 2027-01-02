@@ -421,7 +421,8 @@ def audit_policy(document: dict, source: str) -> dict:
                 ))
 
         for principal in principals if effect != "deny" and not limited(condition) else []:
-            if principal == "*" or principal == "everyone":
+            # "arn:aws:iam::*:root" is every AWS account there is.
+            if principal in ("*", "everyone") or re.fullmatch(r"arn:[^:]*:iam::\*:(?:root|\*)", principal):
                 findings.append(finding(
                     "identity",
                     "high",
