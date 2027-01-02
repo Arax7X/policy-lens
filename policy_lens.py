@@ -107,7 +107,9 @@ def limited(condition) -> bool:
     if any(value.lower() == "true" for value in mounted):
         return True
     # An address range that holds every address limits nothing.
-    return bool(values) and not {"*", "0.0.0.0/0", "::/0"}.intersection(values)
+    # Nor does an ARN that matches every role or user of every account.
+    every = any(re.fullmatch(r"arn:[^:]*:[^:]*:[^:]*:\*:(?:\*|(?:role|user)/\*)", value) for value in values)
+    return bool(values) and not every and not {"*", "0.0.0.0/0", "::/0"}.intersection(values)
 
 
 # What "aws iam get-account-authorization-details" lists: who, name field, inline policies.
